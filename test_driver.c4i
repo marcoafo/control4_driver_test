@@ -1,0 +1,202 @@
+<devicedata>
+    <copyright>bla bla</copyright>
+    <manufacturer>bla bla</manufacturer>
+    <model>bla bla</model>
+    <creator>bla bla</creator>
+    <name>test kinect</name>
+    <small>devices_sm/contactsingle_humiditysensor_open.gif</small>
+    <large>devices_sm/contactsingle_humiditysensor_open.gif</large>
+    <control>lua_gen</control>
+    <proxy>kinect</proxy>
+    <driver>DriverWorks</driver>
+    <states/>
+    <config>
+        <documentation>
+This is some documentation...
+        </documentation>
+        <properties>
+            <property>
+                <name>varcontrole</name>
+                <type>STRING</type>
+                <default></default>
+                <readonly>false</readonly>
+            </property>
+        </properties>
+        <actions/>
+        <commands>
+            <command>
+                <name>GetControle</name>
+                <description>read the controller</description>
+            </command>
+        </commands>
+        <script>
+    <![CDATA[
+
+HTTP_BINDING = 6001
+HTTP_PORT = 80
+
+-- function OnPropertyChanged(strProperty)
+--   local prop = Properties[strProperty]
+-- end
+
+
+function SendRequest(strRequest)
+  local g_url = "10.0.0.11"
+  -- Check to see if Network address has been set...
+  if (g_NetworkAddressed == false) then
+    print("Error: setar hostname para 10.0.0.1 in the Connections .. Network Tab")
+    return
+  end
+
+  -- Generate a HTTP request header to send to controller... Store in Global Variable URLPacket
+  g_URLPacket = g_Headers
+  dbg("Created packet:" .. g_Headers)
+
+  -- Clear Receive Buffer for incoming data
+  g_Receivebuffer = ""
+
+  -- connect to controller HTTP server, once it's connected, the g_URLPacket will be sent.
+  C4:NetDisconnect(HTTP_BINDING, HTTP_PORT)
+  C4:NetConnect(HTTP_BINDING, HTTP_PORT)
+
+end
+
+
+function ReceivedFromNetwork(idBinding, nPort, strData)
+  -- Save up things coming back on HTTP port, process when done sending to us...
+  g_Receivebuffer = g_Receivebuffer .. strData
+end
+
+
+function OnNetworkBindingChanged(idBinding, bIsBound)
+  g_NetworkAddressed = bIsBound
+end
+
+
+function OnConnectionStatusChanged(idBinding, nPort, strStatus)
+  if (idBinding == HTTP_BINDING) then
+    if (strStatus == "ONLINE") then
+
+      -- Connect was successful.  Send URL packet.
+
+      -- If no URL Packet was specified, (initial connect), send a 'empty' HEAD packet.
+      if ((g_URLPacket == nil) or (g_URLPacket == "")) then 
+        C4:NetDisconnect(HTTP_BINDING, HTTP_PORT)
+        return
+      end
+
+      dbg("Connected... Sending Packet.")
+
+      -- Send 'queued' HTTP request to WeatherBug:
+      C4:SendToNetwork(HTTP_BINDING, HTTP_PORT, g_URLPacket)
+
+    else
+
+      -- OFFLINE... This means the receive buffer is full and ready to process...
+      dbg("Disconnected...")
+      dbg("Received: " .. g_Receivebuffer)
+
+      if (nil ~= g_handler) then
+        -- TODO: LIDAR COM RESPOSTA
+      end
+
+      g_handler = nil
+      g_Receivebuffer = ""
+      g_URLPacket = ""
+    end
+  end
+end
+
+
+function ExecuteCommand(strCommand, tParams)
+  -- TODO: ver o que fazer
+end
+
+
+function OnDriverDestroyed()
+  dbg("OnDriverDestroyed called")
+  if (g_dbgTimer) then
+    dbg("Stopping debug timer")
+    g_dbgTimer = C4:KillTimer(g_dbgTimer)
+  end
+end
+
+
+-----------------------------  INIT   -----------------------------
+-- Setup the Variables -- Forecast String, Temperature String, etc.
+
+g_ApiCode = "a5557396555"
+
+g_Headers = ""
+g_Headers = g_Headers .. "GET / HTTP/1.1\r\n"
+g_Headers = g_Headers .. "Host: 10.0.0.11\r\n"
+g_Headers = g_Headers .. "Connection: Close\r\n\r\n"
+
+-- Clear out Receive buffer
+g_Receivebuffer = ""
+g_URLPacket = ""
+g_NetworkAddressed = false
+g_handler = nil
+
+-- Fire On Property Changed to set the initial Headers and other Property global sets, they'll change if Property is changed.
+for k,v in pairs(Properties) do
+  OnPropertyChanged(k)
+end
+
+
+-----------------------------  VARIABLES   -----------------------------
+VarList = {
+           "VAR_CONTROLE", 
+          }
+for i = 1, #VarList do
+  C4:AddVariable(VarList[i], "", "STRING", true, false)
+end
+
+-----------------------------  INIT END  -----------------------------
+
+]]>
+</script>
+    </config>
+    <connections>
+        <connection>
+            <id>6001</id>
+            <facing>6</facing>
+            <connectionname>testekinect</connectionname>
+            <type>4</type>
+            <consumer>True</consumer>
+            <audiosource>False</audiosource>
+            <videosource>False</videosource>
+            <linelevel>True</linelevel>
+            <classes>
+                <class>
+                    <classname>TCP</classname>
+                    <ports>
+                        <port>
+                            <number>80</number>
+                            <auto_connect>True</auto_connect>
+                            <monitor_connection>False</monitor_connection>
+                            <keep_connection>False</keep_connection>
+                        </port>
+                    </ports>
+                </class>
+            </classes>
+        </connection>
+    </connections>
+    <capabilities/>
+    <events>
+        <event>
+            <id>1</id>
+            <name>dado recebido</name>
+            <description>what the hell?</description>
+        </event>
+    </events>
+    <version>5</version>
+    <created>02/14/2007 12:30 PM</created>
+    <modified>02/14/2007 12:30 PM</modified>
+    <front/>
+    <back/>
+    <top/>
+    <bottom/>
+    <left/>
+    <right/>
+</devicedata>
